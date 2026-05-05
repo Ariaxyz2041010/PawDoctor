@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F1117" />
+  <title>PawDoctor · 守夜人 | AI宠物急诊助手</title>
+  <meta name="description" content="深夜2点,你家毛孩子不舒服时,你不再只能干着急。AI 多轮问诊 + 三色紧急分级,陪你度过每一个不安的夜。" />
+  <style>
+    /* ============ 全局样式 ============ */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #0A0C12 0%, #141823 100%);
+      color: #E8EAF0;
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+    input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* ============ 容器 ============ */
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: 20px 16px 40px;
+      position: relative;
+    }
+
+    /* ============ 月光背景装饰 ============ */
+    .moonlight {
+      position: fixed;
+      top: -100px;
+      right: -100px;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(120, 140, 200, 0.15) 0%, transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ============ 通用元素 ============ */
+    .screen {
+      position: relative;
+      z-index: 1;
+      animation: fadeIn 0.4s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    /* ============ 首页 ============ */
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 56px;
+      height: 56px;
+      background: linear-gradient(135deg, #4A6FE7 0%, #7B92F0 100%);
+      border-radius: 50%;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(74, 111, 231, 0.3);
+    }
+    .logo svg { width: 28px; height: 28px; color: white; }
+    .title {
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #FFFFFF 0%, #B8C0D9 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #8B92A8;
+      letter-spacing: 0.3px;
+    }
+
+    .prompt-text {
+      font-size: 16px;
+      color: #E8EAF0;
+      margin: 24px 0 12px;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    .symptom-input {
+      width: 100%;
+      min-height: 90px;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      font-size: 14px;
+      resize: vertical;
+      transition: all 0.2s;
+    }
+    .symptom-input:focus {
+      outline: none;
+      border-color: #4A6FE7;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .symptom-input::placeholder { color: #5A6378; }
+
+    .examples-label {
+      font-size: 12px;
+      color: #6B7388;
+      margin: 18px 0 10px;
+      text-align: center;
+    }
+
+    .example-btn {
+      width: 100%;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      font-size: 14px;
+      text-align: left;
+      margin-bottom: 8px;
+      transition: all 0.2s;
+      color: #E8EAF0;
+      line-height: 1.5;
+    }
+    .example-btn:hover, .example-btn:active {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.15);
+      transform: translateY(-1px);
+    }
+    .example-btn.danger {
+      border-color: rgba(226, 75, 74, 0.4);
+      background: rgba(226, 75, 74, 0.08);
+    }
+    .example-btn.danger:hover {
+      background: rgba(226, 75, 74, 0.15);
+    }
+
+    .start-btn {
+      width: 100%;
+      margin-top: 18px;
+      padding: 16px;
+      background: linear-gradient(135deg, #4A6FE7 0%, #6B85EA 100%);
+      color: white;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      transition: all 0.2s;
+      box-shadow: 0 4px 16px rgba(74, 111, 231, 0.3);
+    }
+    .start-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(74, 111, 231, 0.4); }
+    .start-btn:active { transform: translateY(0); }
+
+    .disclaimer {
+      font-size: 11px;
+      color: #5A6378;
+      margin-top: 20px;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    /* ============ 问诊页 ============ */
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .chat-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ai-avatar {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #4A6FE7, #7B92F0);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: white;
+    }
+    .ai-name { font-size: 14px; font-weight: 500; }
+    .ai-status { font-size: 11px; color: #4ADE80; display: flex; align-items: center; gap: 4px; }
+    .ai-status::before {
+      content: ''; width: 6px; height: 6px; background: #4ADE80; border-radius: 50%;
+      animation: pulse-dot 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; } 50% { opacity: 0.4; }
+    }
+    .back-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      color: #8B92A8;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+    .back-btn:hover { background: rgba(255, 255, 255, 0.05); }
+
+    .chat-history {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+      min-height: 240px;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.6;
+      animation: msgIn 0.3s ease-out;
+    }
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-ai {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .msg-user {
+      background: linear-gradient(135deg, #4A6FE7, #6B85EA);
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .msg-typing {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      align-self: flex-start;
+      color: #8B92A8;
+      font-style: italic;
+    }
+    .msg-typing::after {
+      content: '...';
+      display: inline-block;
+      animation: dots 1.4s steps(4, end) infinite;
+    }
+    @keyframes dots {
+      0%, 20% { content: '·'; }
+      40% { content: '··'; }
+      60%, 100% { content: '···'; }
+    }
+
+    .quick-replies {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .quick-reply {
+      padding: 8px 14px;
+      font-size: 13px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      color: #E8EAF0;
+      transition: all 0.2s;
+    }
+    .quick-reply:hover {
+      background: rgba(74, 111, 231, 0.15);
+      border-color: rgba(74, 111, 231, 0.5);
+    }
+
+    /* ============ 结果页 ============ */
+    .result-card {
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      border-width: 2px;
+      border-style: solid;
+    }
+    .result-card.red {
+      background: linear-gradient(135deg, rgba(226, 75, 74, 0.15) 0%, rgba(163, 45, 45, 0.1) 100%);
+      border-color: #E24B4A;
+    }
+    .result-card.yellow {
+      background: linear-gradient(135deg, rgba(239, 159, 39, 0.15) 0%, rgba(186, 117, 23, 0.1) 100%);
+      border-color: #EF9F27;
+    }
+    .result-card.green {
+      background: linear-gradient(135deg, rgba(99, 153, 34, 0.15) 0%, rgba(59, 109, 17, 0.1) 100%);
+      border-color: #639922;
+    }
+
+    .level-tag {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .level-icon { font-size: 22px; }
+    .level-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+    .red .level-label { color: #FF7B7A; }
+    .yellow .level-label { color: #FFB94D; }
+    .green .level-label { color: #88CB47; }
+
+    .result-title {
+      font-size: 19px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .red .result-title { color: #FFB5B5; }
+    .yellow .result-title { color: #FFD78A; }
+    .green .result-title { color: #B8E07A; }
+
+    .result-diagnosis {
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .red .result-diagnosis { color: #FFCDCD; }
+    .yellow .result-diagnosis { color: #FFE3B5; }
+    .green .result-diagnosis { color: #D5EDB0; }
+
+    .info-block {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .info-block-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #8B92A8;
+      margin-bottom: 10px;
+      letter-spacing: 0.5px;
+    }
+    .info-block ul {
+      list-style: none;
+      padding: 0;
+    }
+    .info-block li {
+      font-size: 13px;
+      line-height: 1.7;
+      padding-left: 18px;
+      position: relative;
+      margin-bottom: 4px;
+    }
+    .info-block li::before {
+      content: '•';
+      position: absolute;
+      left: 6px;
+      color: #4A6FE7;
+    }
+
+    .redline-block {
+      background: rgba(226, 75, 74, 0.08);
+      border: 1px solid rgba(226, 75, 74, 0.3);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .redline-block .info-block-title { color: #FF7B7A; }
+    .redline-block li::before { color: #E24B4A; }
+    .redline-block li { color: #FFCDCD; }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+    }
+    .primary-btn {
+      flex: 1;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .primary-btn.emergency {
+      background: linear-gradient(135deg, #E24B4A, #C13D3C);
+      color: white;
+      box-shadow: 0 4px 16px rgba(226, 75, 74, 0.4);
+    }
+    .primary-btn.normal {
+      background: linear-gradient(135deg, #4A6FE7, #6B85EA);
+      color: white;
+      box-shadow: 0 4px 16px rgba(74, 111, 231, 0.3);
+    }
+    .secondary-btn {
+      padding: 14px 18px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      font-size: 14px;
+    }
+    .secondary-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+    /* 红色脉冲警报动画 */
+    .pulse-red {
+      animation: pulseRed 1.5s ease-in-out infinite;
+    }
+    @keyframes pulseRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(226, 75, 74, 0.5), 0 4px 16px rgba(226, 75, 74, 0.3); }
+      50% { box-shadow: 0 0 0 16px rgba(226, 75, 74, 0), 0 4px 16px rgba(226, 75, 74, 0.3); }
+    }
+
+    /* ============ 守夜模式 ============ */
+    .watch-container {
+      text-align: center;
+      padding: 20px;
+    }
+    .moon-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 64px;
+      height: 64px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 50%;
+      margin-bottom: 14px;
+      font-size: 28px;
+    }
+    .watch-title {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .watch-subtitle {
+      font-size: 13px;
+      color: #8B92A8;
+      margin-bottom: 22px;
+      line-height: 1.6;
+    }
+    .countdown-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .countdown-label {
+      font-size: 11px;
+      color: #6B7388;
+      margin-bottom: 8px;
+      letter-spacing: 0.3px;
+    }
+    .countdown-num {
+      font-size: 36px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(135deg, #4A6FE7, #7B92F0);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .redline-monitor {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: left;
+      margin-bottom: 14px;
+    }
+    .monitor-title {
+      font-size: 12px;
+      color: #FF7B7A;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    .monitor-list {
+      list-style: none;
+      padding: 0;
+    }
+    .monitor-list li {
+      font-size: 12px;
+      color: #B8C0D9;
+      line-height: 1.7;
+      padding-left: 18px;
+      position: relative;
+    }
+    .monitor-list li::before {
+      content: '○';
+      position: absolute;
+      left: 4px;
+      color: #4ADE80;
+    }
+
+    .followup-card {
+      background: linear-gradient(135deg, rgba(74, 111, 231, 0.15), rgba(123, 146, 240, 0.1));
+      border: 1px solid rgba(74, 111, 231, 0.3);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .followup-tag {
+      font-size: 11px;
+      color: #8FA8F5;
+      font-weight: 600;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+    .followup-q {
+      font-size: 16px;
+      color: #E8EAF0;
+      line-height: 1.5;
+    }
+    .watch-reply-btn {
+      width: 100%;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      font-size: 14px;
+      text-align: left;
+      margin-bottom: 8px;
+      transition: all 0.2s;
+      color: #E8EAF0;
+    }
+    .watch-reply-btn:hover { background: rgba(255, 255, 255, 0.08); }
+    .watch-reply-btn.danger { border-color: rgba(226, 75, 74, 0.4); }
+    .watch-reply-btn.danger:hover { background: rgba(226, 75, 74, 0.1); }
+
+    .alert-screen {
+      background: linear-gradient(135deg, rgba(226, 75, 74, 0.2), rgba(163, 45, 45, 0.15));
+      border: 2px solid #E24B4A;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+    }
+    .alert-icon { font-size: 36px; margin-bottom: 10px; }
+    .alert-title {
+      font-size: 19px;
+      font-weight: 600;
+      color: #FFB5B5;
+      margin-bottom: 8px;
+    }
+    .alert-text {
+      font-size: 13px;
+      color: #FFCDCD;
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+
+    .ok-screen {
+      background: linear-gradient(135deg, rgba(99, 153, 34, 0.15), rgba(59, 109, 17, 0.1));
+      border: 1px solid rgba(99, 153, 34, 0.3);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+    }
+    .ok-icon { font-size: 36px; margin-bottom: 10px; }
+    .ok-title {
+      font-size: 19px;
+      font-weight: 600;
+      color: #B8E07A;
+      margin-bottom: 8px;
+    }
+    .ok-text {
+      font-size: 13px;
+      color: #D5EDB0;
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+
+    /* ============ 隐藏类 ============ */
+    .hidden { display: none !important; }
+
+    /* ============ 移动端优化 ============ */
+    @media (max-width: 380px) {
+      .app { padding: 16px 12px 30px; }
+      .title { font-size: 22px; }
+    }
+
+    /* ============ 滚动条美化 ============ */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div class="moonlight"></div>
+
+  <div class="app">
+
+    <!-- ============ 首页 ============ -->
+    <div id="screen-home" class="screen">
+      <div class="header">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </div>
+        <div class="title">PawDoctor · 守夜人</div>
+        <div class="subtitle">你家毛孩子的深夜AI兽医</div>
+      </div>
+
+      <div class="card">
+        <div class="prompt-text">你家毛孩子怎么了?</div>
+        <textarea
+          id="symptom-input"
+          class="symptom-input"
+          placeholder="比如:我家猫今晚连续吐了3次,精神有点蔫……"
+        ></textarea>
+
+        <div class="examples-label">— 或一键试用真实场景 —</div>
+
+        <button class="example-btn" data-scenario="cat-vomit">
+          🐱 我家猫今晚连续吐了3次,有点没精神
+        </button>
+        <button class="example-btn" data-scenario="dog-ear">
+          🐶 我家狗一直在抓耳朵,甩头甩了一下午
+        </button>
+        <button class="example-btn danger" data-scenario="dog-chocolate">
+          ⚠️ 我家狗刚刚偷吃了一整块巧克力!!
+        </button>
+
+        <button id="start-btn" class="start-btn">开始问诊 →</button>
+
+        <div class="disclaimer">
+          ⚠️ AI 仅供参考,不能替代专业兽医诊断<br/>
+          严重症状请立即就医
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 问诊页 ============ -->
+    <div id="screen-chat" class="screen hidden">
+      <div class="card">
+        <div class="chat-header">
+          <div class="chat-header-left">
+            <div class="ai-avatar">AI</div>
+            <div>
+              <div class="ai-name">PawDoctor</div>
+              <div class="ai-status">问诊中</div>
+            </div>
+          </div>
+          <button id="back-btn" class="back-btn">返回</button>
+        </div>
+
+        <div id="chat-history" class="chat-history"></div>
+
+        <div id="quick-replies" class="quick-replies"></div>
+      </div>
+    </div>
+
+    <!-- ============ 结果页 ============ -->
+    <div id="screen-result" class="screen hidden"></div>
+
+    <!-- ============ 守夜模式页 ============ -->
+    <div id="screen-watch" class="screen hidden"></div>
+
+  </div>
+
+  <script>
+    // ===================== 数据:三个场景 =====================
+    const SCENARIOS = {
+      'cat-vomit': {
+        symptom: '我家猫今晚连续吐了3次,有点没精神,大概晚上9点开始的',
+        questions: [
+          { q: '它现在精神状态怎么样?', options: ['还能动,但比平时蔫', '完全趴着不动', '正常活泼'] },
+          { q: '呕吐物里有什么?', options: ['未消化的食物', '黄色液体', '猫毛/草', '不清楚'] },
+          { q: '它有持续喝水吗?', options: ['有,正常喝', '不喝水', '只喝一点点'] }
+        ],
+        result: {
+          level: 'yellow',
+          title: '建议 24 小时内就医',
+          diagnosis: '可能为急性肠胃炎 / 毛球症 / 食物不耐受',
+          reasoning: [
+            '连续呕吐 3 次,但精神尚可,生命体征稳定',
+            '排泄、饮水基本正常,无脱水迹象',
+            '未出现红线症状(呼吸困难、抽搐、便血)',
+            '建议:先禁食 12 小时 + 少量饮水,明早就医做基础检查'
+          ],
+          watchlist: [
+            '呕吐次数是否继续增加(超过 5 次/12小时即升级)',
+            '是否开始拒绝喝水(脱水信号)',
+            '牙龈颜色是否从粉色变浅或发白',
+            '是否出现腹部肿胀或按压痛'
+          ],
+          redlines: [
+            '呕吐物带血或咖啡渣样物质',
+            '出现抽搐、意识模糊',
+            '腹部明显鼓胀且按压痛',
+            '12 小时内呕吐超过 6 次'
+          ],
+          watchHours: 12
+        }
+      },
+      'dog-ear': {
+        symptom: '我家狗一直在抓耳朵,甩头甩了一下午',
+        questions: [
+          { q: '耳朵里能看到什么?', options: ['有黑色/褐色分泌物', '有红肿', '看起来正常但很痒', '有异味'] },
+          { q: '它最近下过水吗?', options: ['最近游过泳/洗过澡', '没有', '不清楚'] },
+          { q: '吃饭睡觉正常吗?', options: ['完全正常', '有点没胃口', '睡不安稳'] }
+        ],
+        result: {
+          level: 'green',
+          title: '居家观察即可',
+          diagnosis: '大概率为耳螨 / 轻度外耳道炎',
+          reasoning: [
+            '症状局限在耳部,无全身性反应',
+            '精神状态、饮食、排泄均正常',
+            '无发烧、无淋巴肿大等严重症状',
+            '此类问题在家观察 1-2 天 + 简单清理通常可改善'
+          ],
+          watchlist: [
+            '清洁耳道(用宠物专用洁耳液,不要用棉签深戳)',
+            '观察 48 小时是否好转',
+            '阻止它过度抓挠(必要时戴伊丽莎白圈)',
+            '避免再次入水,保持耳道干燥'
+          ],
+          redlines: [
+            '耳道流脓或出血',
+            '头部持续歪斜、失去平衡感',
+            '出现发烧或不吃饭',
+            '抓挠到皮肤破损出血'
+          ],
+          watchHours: 48
+        }
+      },
+      'dog-chocolate': {
+        symptom: '我家狗刚刚偷吃了一整块巧克力!!',
+        questions: [
+          { q: '是什么类型的巧克力?', options: ['黑巧克力 ⚠️', '牛奶巧克力', '白巧克力', '不清楚'] },
+          { q: '吃了多少?(估算)', options: ['一整块/一大盒', '几小块', '很少一点'] },
+          { q: '狗狗体重大概多少?', options: ['小型(<10kg)', '中型(10-25kg)', '大型(>25kg)'] }
+        ],
+        result: {
+          level: 'red',
+          title: '立刻送急诊!!',
+          diagnosis: '巧克力中毒(可可碱中毒)— 危及生命',
+          reasoning: [
+            '⚠️ 巧克力对犬类有毒,可可碱无法被代谢',
+            '黑巧克力毒性最高,小型犬极小剂量即可致命',
+            '中毒症状会在 6-12 小时后才显现,不能等观察',
+            '黄金处理时间:吃下后 2 小时内催吐 + 活性炭吸附'
+          ],
+          watchlist: [
+            '⚠️ 不要在家自行催吐,可能造成二次伤害',
+            '立刻打车去最近的 24h 宠物急诊',
+            '带上吃剩的巧克力包装(让医生看可可含量)',
+            '记录吃下时间、估算重量,告知医生'
+          ],
+          redlines: [
+            '已经在抽搐 → 路上拨打急诊电话沟通',
+            '已经呼吸急促或意识模糊 → 立刻就医',
+            '出现僵硬、流口水 → 不要等,马上走'
+          ],
+          watchHours: 0,
+          emergency: true
+        }
+      }
+    };
+
+    // ===================== 状态管理 =====================
+    let state = {
+      scenario: null,
+      questionIdx: 0,
+      answers: []
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showScreen(name) {
+      ['home', 'chat', 'result', 'watch'].forEach(s => {
+        $('screen-' + s).classList.toggle('hidden', s !== name);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function addMsg(text, type) {
+      const div = document.createElement('div');
+      div.className = 'msg msg-' + type;
+      div.textContent = text;
+      $('chat-history').appendChild(div);
+      div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      return div;
+    }
+
+    function addTyping() {
+      const div = document.createElement('div');
+      div.className = 'msg msg-typing';
+      div.textContent = 'AI 兽医正在分析';
+      div.id = 'typing-msg';
+      $('chat-history').appendChild(div);
+      div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      return div;
+    }
+
+    function removeTyping() {
+      const t = $('typing-msg');
+      if (t) t.remove();
+    }
+
+    function renderQuickReplies(options) {
+      const area = $('quick-replies');
+      area.innerHTML = '';
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'quick-reply';
+        btn.textContent = opt;
+        btn.onclick = () => handleAnswer(opt);
+        area.appendChild(btn);
+      });
+    }
+
+    // ===================== 启动场景 =====================
+    function startScenario(scenarioKey, customSymptom) {
+      state.scenario = scenarioKey;
+      state.questionIdx = 0;
+      state.answers = [];
+      $('chat-history').innerHTML = '';
+      $('quick-replies').innerHTML = '';
+      showScreen('chat');
+
+      const symptom = customSymptom || SCENARIOS[scenarioKey].symptom;
+      addMsg(symptom, 'user');
+
+      setTimeout(() => {
+        addTyping();
+        setTimeout(() => {
+          removeTyping();
+          addMsg('收到。我需要再多了解一些情况,这样判断会更准确。', 'ai');
+          setTimeout(askNext, 700);
+        }, 1300);
+      }, 500);
+    }
+
+    function askNext() {
+      const sc = SCENARIOS[state.scenario];
+      if (!sc) return;
+      if (state.questionIdx >= sc.questions.length) {
+        showAnalyzing();
+        return;
+      }
+      addTyping();
+      setTimeout(() => {
+        removeTyping();
+        const q = sc.questions[state.questionIdx];
+        addMsg(q.q, 'ai');
+        renderQuickReplies(q.options);
+      }, 900);
+    }
+
+    function handleAnswer(answer) {
+      state.answers.push(answer);
+      state.questionIdx++;
+      addMsg(answer, 'user');
+      $('quick-replies').innerHTML = '';
+      setTimeout(askNext, 500);
+    }
+
+    function showAnalyzing() {
+      addTyping();
+      setTimeout(() => {
+        removeTyping();
+        addMsg('好的,信息收集完毕。正在综合分析,马上给你结果……', 'ai');
+        setTimeout(() => {
+          const sc = SCENARIOS[state.scenario];
+          renderResult(sc.result);
+        }, 1400);
+      }, 1100);
+    }
+
+    // ===================== 结果页渲染 =====================
+    function renderResult(r) {
+      const iconMap = { red: '🚨', yellow: '⚠️', green: '✓' };
+      const labelMap = { red: '红色 · 立刻送医', yellow: '黄色 · 24h内就医', green: '绿色 · 居家观察' };
+      const pulseClass = r.level === 'red' ? 'pulse-red' : '';
+
+      const html = `
+        <div class="card">
+          <div class="result-card ${r.level} ${pulseClass}">
+            <div class="level-tag">
+              <span class="level-icon">${iconMap[r.level]}</span>
+              <span class="level-label">${labelMap[r.level]}</span>
+            </div>
+            <div class="result-title">${r.title}</div>
+            <div class="result-diagnosis">${r.diagnosis}</div>
+          </div>
+
+          <div class="info-block">
+            <div class="info-block-title">📋 AI 判断依据</div>
+            <ul>${r.reasoning.map(x => `<li>${x}</li>`).join('')}</ul>
+          </div>
+
+          <div class="info-block">
+            <div class="info-block-title">${r.level === 'red' ? '🚑 立刻行动清单' : '👀 居家观察清单'}</div>
+            <ul>${r.watchlist.map(x => `<li>${x}</li>`).join('')}</ul>
+          </div>
+
+          <div class="redline-block">
+            <div class="info-block-title">🚨 出现以下情况立刻就医</div>
+            <ul>${r.redlines.map(x => `<li>${x}</li>`).join('')}</ul>
+          </div>
+
+          <div class="action-row">
+            ${r.level === 'red'
+              ? `<button id="emergency-btn" class="primary-btn emergency">🚑 查看附近24h急诊</button>`
+              : `<button id="watch-btn" class="primary-btn normal">🌙 进入守夜模式</button>`
+            }
+            <button id="restart-btn" class="secondary-btn">重新问诊</button>
+          </div>
+
+          <div class="disclaimer" style="margin-top: 18px;">
+            ⚠️ AI 仅供初步参考,不能替代专业兽医诊断<br/>
+            对结果有任何疑虑,请直接送医
+          </div>
+        </div>
+      `;
+      $('screen-result').innerHTML = html;
+      showScreen('result');
+
+      const watchBtn = $('watch-btn');
+      if (watchBtn) watchBtn.onclick = () => startWatchMode(r);
+
+      const emerBtn = $('emergency-btn');
+      if (emerBtn) emerBtn.onclick = () => {
+        alert('🚑 演示模式\n\n真实产品中:\n• 调用地图 API 找最近 24h 急诊\n• 一键导航/打车\n• 自动推送就医清单给医院');
+      };
+
+      const rsBtn = $('restart-btn');
+      if (rsBtn) rsBtn.onclick = goHome;
+    }
+
+    // ===================== 守夜模式 =====================
+    function startWatchMode(r) {
+      let secondsLeft = 30;
+
+      function renderWatch() {
+        $('screen-watch').innerHTML = `
+          <div class="card">
+            <div class="watch-container">
+              <div class="moon-icon">🌙</div>
+              <div class="watch-title">守夜模式已开启</div>
+              <div class="watch-subtitle">
+                观察期 ${r.watchHours} 小时<br/>
+                AI 会定时追问情况,异常立即提醒
+              </div>
+
+              <div class="countdown-card">
+                <div class="countdown-label">演示模式 · 30 秒后触发首次追问</div>
+                <div class="countdown-num" id="countdown-num">${secondsLeft}s</div>
+              </div>
+
+              <div class="redline-monitor">
+                <div class="monitor-title">🚨 红线症状监控中</div>
+                <ul class="monitor-list">
+                  ${r.redlines.map(x => `<li>${x}</li>`).join('')}
+                </ul>
+              </div>
+
+              <button id="exit-watch" class="secondary-btn" style="width:100%;">退出演示</button>
+            </div>
+          </div>
+        `;
+        $('exit-watch').onclick = () => {
+          clearInterval(timer);
+          goHome();
+        };
+      }
+
+      showScreen('watch');
+      renderWatch();
+
+      const timer = setInterval(() => {
+        secondsLeft--;
+        if (secondsLeft <= 0) {
+          clearInterval(timer);
+          showFollowUp();
+        } else {
+          const n = $('countdown-num');
+          if (n) n.textContent = secondsLeft + 's';
+        }
+      }, 1000);
+    }
+
+    function showFollowUp() {
+      $('screen-watch').innerHTML = `
+        <div class="card">
+          <div class="followup-card">
+            <div class="followup-tag">🌙 守夜模式 · 第 1 次追问</div>
+            <div class="followup-q">毛孩子现在情况怎么样了?</div>
+          </div>
+
+          <button class="watch-reply-btn" data-status="better">✓ 比刚才好一些了</button>
+          <button class="watch-reply-btn" data-status="same">— 没什么变化</button>
+          <button class="watch-reply-btn danger" data-status="worse">⚠️ 好像更严重了</button>
+
+          <div class="disclaimer" style="margin-top: 14px;">
+            真实产品中:每 30 分钟自动 push 通知<br/>
+            可设置为静音免打扰,仅红线触发时震动唤醒
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll('.watch-reply-btn').forEach(btn => {
+        btn.onclick = () => {
+          const status = btn.getAttribute('data-status');
+          if (status === 'worse') {
+            $('screen-watch').innerHTML = `
+              <div class="alert-screen pulse-red">
+                <div class="alert-icon">🚨</div>
+                <div class="alert-title">情况升级,建议立即就医</div>
+                <div class="alert-text">
+                  AI 已为你准备好就医清单<br/>
+                  含症状时间线、初判依据、需要重点告诉医生的信息<br/>
+                  可一键发送给宠物医院
+                </div>
+                <button id="back-home" class="primary-btn emergency" style="width:100%;">返回首页</button>
+              </div>
+            `;
+          } else {
+            $('screen-watch').innerHTML = `
+              <div class="ok-screen">
+                <div class="ok-icon">🌙</div>
+                <div class="ok-title">收到,继续守夜</div>
+                <div class="ok-text">
+                  下一次追问将在 30 分钟后<br/>
+                  有任何变化随时点开告诉我<br/>
+                  晚安,毛孩子在守护中
+                </div>
+                <button id="back-home" class="primary-btn normal" style="width:100%;">返回首页</button>
+              </div>
+            `;
+          }
+          $('back-home').onclick = goHome;
+        };
+      });
+    }
+
+    // ===================== 返回首页 =====================
+    function goHome() {
+      $('symptom-input').value = '';
+      state = { scenario: null, questionIdx: 0, answers: [] };
+      showScreen('home');
+    }
+
+    // ===================== 事件绑定 =====================
+    document.querySelectorAll('.example-btn').forEach(btn => {
+      btn.onclick = () => {
+        const key = btn.getAttribute('data-scenario');
+        startScenario(key);
+      };
+    });
+
+    $('start-btn').onclick = () => {
+      const text = $('symptom-input').value.trim();
+      if (!text) {
+        alert('请描述毛孩子的症状,或直接选择一个示例场景');
+        return;
+      }
+      // 简单关键词匹配,选择最接近的预设场景
+      const lower = text.toLowerCase();
+      let key = 'cat-vomit';
+      if (text.includes('巧克力') || text.includes('葡萄') || text.includes('洋葱') || text.includes('误食') || text.includes('偷吃')) {
+        key = 'dog-chocolate';
+      } else if (text.includes('耳') || text.includes('抓') || text.includes('甩头')) {
+        key = 'dog-ear';
+      }
+      startScenario(key, text);
+    };
+
+    $('back-btn').onclick = goHome;
+
+    // ===================== 入场动画 =====================
+    document.body.style.opacity = '0';
+    window.addEventListener('load', () => {
+      document.body.style.transition = 'opacity 0.4s ease-out';
+      document.body.style.opacity = '1';
+    });
+  </script>
+</body>
+</html>
